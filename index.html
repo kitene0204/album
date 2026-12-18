@@ -827,6 +827,14 @@
                         </div>
                     </div>
                     <div>
+                        <label class="flex justify-between text-sm font-bold text-slate-700 mb-1"><span>줄 간격 <span class="text-xs font-normal text-slate-400">(두 줄 이상일 때)</span></span><button type="button" onclick="capSet('lineHeight', 1.25)" class="text-xs font-normal text-slate-400 hover:text-pink-500">기본으로</button></label>
+                        <div class="flex items-center gap-2 text-xs text-slate-400">
+                            <span>좁게</span>
+                            <input id="cap-line" type="range" min="90" max="220" step="5" class="flex-1 accent-pink-500" oninput="capSet('lineHeight', this.value / 100, true)">
+                            <span>넓게</span>
+                        </div>
+                    </div>
+                    <div>
                         <label class="block text-sm font-bold text-slate-700 mb-1">굵기</label>
                         <div id="cap-weights" class="grid grid-cols-3 gap-1.5"></div>
                     </div>
@@ -2041,6 +2049,7 @@
             t.style.setProperty('--cb', cap.outline + 'b3');
             applyCapWeight(t, cap);
             t.style.letterSpacing = (cap.spacing || 0) + 'em';
+            t.style.lineHeight = cap.lineHeight || 1.25;
             return t;
         }
         // 감싼 상자의 높이를 글자 크기 기준(--capH)으로 계속 알려 줌
@@ -2153,7 +2162,7 @@
         function capGo(d) { if (!mediaItems.length) return; capIndex = (capIndex + d + mediaItems.length) % mediaItems.length; renderCapThumbs(); renderCapEditor(); }
         function currentCap() {
             const it = mediaItems[capIndex];
-            if (!it.cap) it.cap = { text: '', font: capStyle.font, size: capStyle.size, color: capStyle.color, outline: capStyle.outline, look: capStyle.look, weight: capStyle.weight || 0, spacing: capStyle.spacing || 0, x: capStyle.x, y: capStyle.y, align: capStyle.align || 'center' };
+            if (!it.cap) it.cap = { text: '', font: capStyle.font, size: capStyle.size, color: capStyle.color, outline: capStyle.outline, look: capStyle.look, weight: capStyle.weight || 0, spacing: capStyle.spacing || 0, lineHeight: capStyle.lineHeight || 1.25, x: capStyle.x, y: capStyle.y, align: capStyle.align || 'center' };
             return it.cap;
         }
         function renderCapThumbs() {
@@ -2180,6 +2189,7 @@
             document.getElementById('cap-text').value = cap.text;
             document.getElementById('cap-size').value = cap.size * 100;
             document.getElementById('cap-spacing').value = Math.round((cap.spacing || 0) * 100);
+            document.getElementById('cap-line').value = Math.round((cap.lineHeight || 1.25) * 100);
             // 사진 + 자막 (자막을 끌거나 사진을 눌러 위치 지정)
             const stage = document.getElementById('cap-stage'); stage.innerHTML = '';
             const media = document.createElement(it.type === 'video' ? 'video' : 'img');
@@ -2264,6 +2274,7 @@
             if (field !== 'text') { capStyle[field] = value; saveCapStyle(); }
             if (field === 'font') ensureCapFont(value);
             saveCaptions();
+            if (field === 'lineHeight') { const t = document.querySelector('#cap-stage .cap-text'); if (t) t.style.lineHeight = value; document.getElementById('cap-line').value = Math.round(value * 100); return; }
             if (field === 'spacing') { const t = document.querySelector('#cap-stage .cap-text'); if (t) t.style.letterSpacing = value + 'em'; document.getElementById('cap-spacing').value = Math.round(value * 100); return; }
             if (skipRender) return;
             if (field === 'text') {
@@ -2297,7 +2308,7 @@
         // 일괄 적용: 'font' 글꼴만 / 'style' 글꼴·크기·색·꾸미기 / 'pos' 위치
         function capApplyAll(kind) {
             const cap = currentCap();
-            const fields = kind === 'font' ? ['font'] : kind === 'style' ? ['font', 'size', 'weight', 'spacing', 'color', 'outline', 'look'] : ['x', 'y', 'align'];
+            const fields = kind === 'font' ? ['font'] : kind === 'style' ? ['font', 'size', 'weight', 'spacing', 'lineHeight', 'color', 'outline', 'look'] : ['x', 'y', 'align'];
             mediaItems.forEach(m => {
                 if (!m.cap) m.cap = Object.assign({ text: '' }, capStyle);
                 fields.forEach(f => { m.cap[f] = cap[f]; });
