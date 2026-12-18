@@ -808,9 +808,12 @@
                     <div>
                         <label class="block text-sm font-bold text-slate-700 mb-1">위치 맞추기</label>
                         <div class="grid grid-cols-3 gap-1.5 mb-3">
-                            <button type="button" onclick="capAlign('x')" class="text-sm font-bold py-2 rounded-lg border-2 border-slate-200 text-slate-600 hover:border-pink-400 hover:bg-pink-50"><i class="fas fa-arrows-left-right mr-1"></i>가로 가운데</button>
-                            <button type="button" onclick="capAlign('y')" class="text-sm font-bold py-2 rounded-lg border-2 border-slate-200 text-slate-600 hover:border-pink-400 hover:bg-pink-50"><i class="fas fa-arrows-up-down mr-1"></i>세로 가운데</button>
-                            <button type="button" onclick="capAlign('xy')" class="text-sm font-bold py-2 rounded-lg border-2 border-slate-200 text-slate-600 hover:border-pink-400 hover:bg-pink-50"><i class="fas fa-crosshairs mr-1"></i>정가운데</button>
+                            <button type="button" data-al="left" onclick="capAlign('left')" class="cap-al text-sm font-bold py-2 rounded-lg border-2 border-slate-200 text-slate-600 hover:border-pink-400 hover:bg-pink-50"><i class="fas fa-align-left mr-1"></i>왼쪽</button>
+                            <button type="button" data-al="center" onclick="capAlign('center')" class="cap-al text-sm font-bold py-2 rounded-lg border-2 border-slate-200 text-slate-600 hover:border-pink-400 hover:bg-pink-50"><i class="fas fa-align-center mr-1"></i>가운데</button>
+                            <button type="button" data-al="right" onclick="capAlign('right')" class="cap-al text-sm font-bold py-2 rounded-lg border-2 border-slate-200 text-slate-600 hover:border-pink-400 hover:bg-pink-50"><i class="fas fa-align-right mr-1"></i>오른쪽</button>
+                            <button type="button" onclick="capAlign('top')" class="cap-al text-sm font-bold py-2 rounded-lg border-2 border-slate-200 text-slate-600 hover:border-pink-400 hover:bg-pink-50"><i class="fas fa-arrow-up mr-1"></i>위쪽</button>
+                            <button type="button" onclick="capAlign('middle')" class="cap-al text-sm font-bold py-2 rounded-lg border-2 border-slate-200 text-slate-600 hover:border-pink-400 hover:bg-pink-50"><i class="fas fa-arrows-up-down mr-1"></i>세로 가운데</button>
+                            <button type="button" onclick="capAlign('bottom')" class="cap-al text-sm font-bold py-2 rounded-lg border-2 border-slate-200 text-slate-600 hover:border-pink-400 hover:bg-pink-50"><i class="fas fa-arrow-down mr-1"></i>아래쪽</button>
                         </div>
                         <label class="block text-sm font-bold text-slate-700 mb-1">크기</label>
                         <input id="cap-size" type="range" min="3" max="16" step="0.5" class="w-full accent-pink-500" oninput="capSet('size', this.value / 100)">
@@ -1994,12 +1997,19 @@
             try { localStorage.setItem('classPhotoCaptions', JSON.stringify(savedCaptions)); } catch (e) {}
         }
 
+        // 정렬: 왼쪽이면 글의 왼쪽 끝이 x에, 오른쪽이면 오른쪽 끝이 x에 (여러 줄도 그쪽으로 맞춤)
+        function applyCapAlign(t, align) {
+            const a = align || 'center';
+            t.style.textAlign = a;
+            t.style.transform = a === 'left' ? 'translate(0, -50%)' : a === 'right' ? 'translate(-100%, -50%)' : 'translate(-50%, -50%)';
+        }
         // 자막 글자 요소 만들기
         function makeCapText(cap) {
             const t = document.createElement('div');
             t.className = 'cap-text look-' + (cap.look || 'outline');
             t.textContent = cap.text;
             t.style.left = cap.x + '%'; t.style.top = cap.y + '%';
+            applyCapAlign(t, cap.align);
             t.style.fontFamily = capFontCss(cap.font);
             t.style.setProperty('--cs', cap.size);
             t.style.setProperty('--cc', cap.color);
@@ -2117,7 +2127,7 @@
         function capGo(d) { if (!mediaItems.length) return; capIndex = (capIndex + d + mediaItems.length) % mediaItems.length; renderCapThumbs(); renderCapEditor(); }
         function currentCap() {
             const it = mediaItems[capIndex];
-            if (!it.cap) it.cap = { text: '', font: capStyle.font, size: capStyle.size, color: capStyle.color, outline: capStyle.outline, look: capStyle.look, x: capStyle.x, y: capStyle.y };
+            if (!it.cap) it.cap = { text: '', font: capStyle.font, size: capStyle.size, color: capStyle.color, outline: capStyle.outline, look: capStyle.look, x: capStyle.x, y: capStyle.y, align: capStyle.align || 'center' };
             return it.cap;
         }
         function renderCapThumbs() {
@@ -2162,7 +2172,7 @@
                 if (!drag) return;
                 const [px, py] = toPct(ev);
                 cap.x = Math.min(100, Math.max(0, px + drag.dx)); cap.y = Math.min(100, Math.max(0, py + drag.dy));
-                const snapX = Math.abs(cap.x - 50) < 2.5, snapY = Math.abs(cap.y - 50) < 2.5; // 가운데 근처면 착
+                const snapX = (cap.align || 'center') === 'center' && Math.abs(cap.x - 50) < 2.5, snapY = Math.abs(cap.y - 50) < 2.5; // 가운데 근처면 착
                 if (snapX) cap.x = 50; if (snapY) cap.y = 50;
                 gx.classList.toggle('on', snapX); gy.classList.toggle('on', snapY);
                 t.style.left = cap.x + '%'; t.style.top = cap.y + '%';
@@ -2174,6 +2184,7 @@
             media.addEventListener('click', ev => { const [px, py] = toPct(ev); cap.x = px; cap.y = py; t.style.left = px + '%'; t.style.top = py + '%'; capStyle.x = px; capStyle.y = py; saveCapStyle(); saveCaptions(); });
             renderCapControls();
             renderEventBox();
+            markCapAlign();
         }
         function renderCapControls() {
             const cap = currentCap();
@@ -2223,19 +2234,31 @@
                 updateCaptionCount();
             } else renderCapEditor();
         }
-        // 가운데 맞추기: 'x' 가로 / 'y' 세로 / 'xy' 정가운데
-        function capAlign(axis) {
+        // 위치 맞추기: 왼쪽·가운데·오른쪽(글 정렬도 같이) / 위쪽·세로 가운데·아래쪽
+        function capAlign(where) {
             const cap = currentCap();
-            if (axis.includes('x')) cap.x = 50;
-            if (axis.includes('y')) cap.y = 50;
-            capStyle.x = cap.x; capStyle.y = cap.y; saveCapStyle(); saveCaptions();
+            if (where === 'left') { cap.align = 'left'; cap.x = 4; }
+            else if (where === 'center') { cap.align = 'center'; cap.x = 50; }
+            else if (where === 'right') { cap.align = 'right'; cap.x = 96; }
+            else if (where === 'top') cap.y = 12;
+            else if (where === 'middle') cap.y = 50;
+            else if (where === 'bottom') cap.y = 88;
+            capStyle.x = cap.x; capStyle.y = cap.y; capStyle.align = cap.align || 'center'; saveCapStyle(); saveCaptions();
             const t = document.querySelector('#cap-stage .cap-text');
-            if (t) { t.style.left = cap.x + '%'; t.style.top = cap.y + '%'; }
+            if (t) { t.style.left = cap.x + '%'; t.style.top = cap.y + '%'; applyCapAlign(t, cap.align); }
+            markCapAlign();
+        }
+        function markCapAlign() {
+            const a = currentCap().align || 'center';
+            document.querySelectorAll('.cap-al[data-al]').forEach(b => {
+                const on = b.dataset.al === a;
+                b.classList.toggle('border-pink-500', on); b.classList.toggle('bg-pink-50', on); b.classList.toggle('text-pink-600', on);
+            });
         }
         // 일괄 적용: 'font' 글꼴만 / 'style' 글꼴·크기·색·꾸미기 / 'pos' 위치
         function capApplyAll(kind) {
             const cap = currentCap();
-            const fields = kind === 'font' ? ['font'] : kind === 'style' ? ['font', 'size', 'color', 'outline', 'look'] : ['x', 'y'];
+            const fields = kind === 'font' ? ['font'] : kind === 'style' ? ['font', 'size', 'color', 'outline', 'look'] : ['x', 'y', 'align'];
             mediaItems.forEach(m => {
                 if (!m.cap) m.cap = Object.assign({ text: '' }, capStyle);
                 fields.forEach(f => { m.cap[f] = cap[f]; });
