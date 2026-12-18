@@ -131,9 +131,9 @@
             color: var(--cc, #fff); pointer-events: none; user-select: none;
         }
         .cap-wrap:not([style*="--capH"]) .cap-text { visibility: hidden; } /* 사진 크기를 재기 전에는 숨김 */
-        .cap-text.look-outline { text-shadow: 0 0 0.08em var(--co), 0.05em 0.05em 0 var(--co), -0.05em 0.05em 0 var(--co), 0.05em -0.05em 0 var(--co), -0.05em -0.05em 0 var(--co), 0 0.12em 0.3em rgba(0,0,0,0.35); }
+        .cap-text.look-outline { text-shadow: 0 0 0.08em var(--co), 0.05em 0.05em 0 var(--co), -0.05em 0.05em 0 var(--co), 0.05em -0.05em 0 var(--co), -0.05em -0.05em 0 var(--co), 0 0.12em 0.3em var(--csh3, rgba(0,0,0,0.35)); }
         .cap-text.look-box { background: var(--cb); padding: 0.18em 0.55em; border-radius: 0.35em; }
-        .cap-text.look-shadow { text-shadow: 0 0.06em 0.35em rgba(0,0,0,0.75), 0 0 0.12em rgba(0,0,0,0.5); }
+        .cap-text.look-shadow { text-shadow: 0 0.06em 0.35em var(--csh, rgba(0,0,0,0.75)), 0 0 0.12em var(--csh2, rgba(0,0,0,0.5)); }
         #cap-stage .cap-wrap { max-width: 100%; }
         #cap-stage .slide-img { max-height: 62vh; max-width: 100%; cursor: crosshair; }
         #cap-stage .cap-text { pointer-events: auto; cursor: grab; outline: 2px dashed rgba(255,255,255,0.7); outline-offset: 4px; touch-action: none; }
@@ -845,9 +845,13 @@
                     <div>
                         <label class="block text-sm font-bold text-slate-700 mb-1">꾸미기</label>
                         <div id="cap-looks" class="grid grid-cols-3 gap-1.5"></div>
+                        <div id="cap-shadow-box" class="mt-3">
+                            <label class="block text-xs font-bold text-slate-500 mb-1">그림자 색</label>
+                            <div id="cap-shadows" class="flex flex-wrap gap-2"></div>
+                        </div>
                     </div>
                     <div class="pt-2 border-t border-slate-100 space-y-2">
-                        <button onclick="capApplyAll('style')" class="w-full text-sm font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 py-2 rounded-xl"><i class="fas fa-wand-magic-sparkles mr-1"></i>글꼴·크기·굵기·간격·색·꾸미기를 모든 자막에</button>
+                        <button onclick="capApplyAll('style')" class="w-full text-sm font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 py-2 rounded-xl"><i class="fas fa-wand-magic-sparkles mr-1"></i>글꼴·크기·굵기·간격·색·꾸미기·그림자를 모든 자막에</button>
                         <button onclick="capApplyAll('pos')" class="w-full text-sm font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 py-2 rounded-xl"><i class="fas fa-up-down-left-right mr-1"></i>이 위치를 모든 자막에</button>
                         <button onclick="capSet('text', ''); document.getElementById('cap-text').value=''" class="w-full text-sm font-bold text-red-500 hover:bg-red-50 py-2 rounded-xl"><i class="fas fa-eraser mr-1"></i>이 사진 자막 지우기</button>
                     </div>
@@ -1986,6 +1990,12 @@
             { key: 'neodgm', name: 'Neo둥근모', css: "'NeoDunggeunmo'", href: NOONNU('neo-dunggeunmo') },
             { key: 'galmuri', name: '갈무리11', css: "'Galmuri11'", href: 'https://cdn.jsdelivr.net/npm/@noonnu/galmuri11@0.1.19/index.css' }
         ];
+        // 그림자 색 (흰색은 빛나는 느낌)
+        const CAP_SHADOWS = [['#000000', '검정'], ['#1e3a8a', '남색'], ['#5b2c06', '갈색'], ['#9d174d', '자주'], ['#6d28d9', '보라'], ['#0369a1', '파랑'], ['#15803d', '초록'], ['#ec4899', '분홍'], ['#ffffff', '흰빛']];
+        function applyCapShadow(t, c) {
+            if (!c || c === '#000000') { ['--csh', '--csh2', '--csh3'].forEach(v => t.style.removeProperty(v)); return; }
+            t.style.setProperty('--csh', c + 'e6'); t.style.setProperty('--csh2', c + '99'); t.style.setProperty('--csh3', c + '80');
+        }
         const CAP_COLORS = [['#ffffff', '#1f2937'], ['#111827', '#ffffff'], ['#ffe066', '#3b2f00'], ['#ff8fab', '#4a0f1f'], ['#74c0fc', '#0b2a45'], ['#8ce99a', '#0b3d17'], ['#ffa94d', '#4a2300']]; // [글자색, 테두리색]
         const CAP_LOOKS = [['outline', '테두리'], ['box', '반투명 띠'], ['shadow', '그림자']];
         // 굵기: 0 보통 / 1 굵게 / 2 아주 굵게
@@ -2050,6 +2060,7 @@
             applyCapWeight(t, cap);
             t.style.letterSpacing = (cap.spacing || 0) + 'em';
             t.style.lineHeight = cap.lineHeight || 1.25;
+            applyCapShadow(t, cap.shadow);
             return t;
         }
         // 감싼 상자의 높이를 글자 크기 기준(--capH)으로 계속 알려 줌
@@ -2162,7 +2173,7 @@
         function capGo(d) { if (!mediaItems.length) return; capIndex = (capIndex + d + mediaItems.length) % mediaItems.length; renderCapThumbs(); renderCapEditor(); }
         function currentCap() {
             const it = mediaItems[capIndex];
-            if (!it.cap) it.cap = { text: '', font: capStyle.font, size: capStyle.size, color: capStyle.color, outline: capStyle.outline, look: capStyle.look, weight: capStyle.weight || 0, spacing: capStyle.spacing || 0, lineHeight: capStyle.lineHeight || 1.25, x: capStyle.x, y: capStyle.y, align: capStyle.align || 'center' };
+            if (!it.cap) it.cap = { text: '', font: capStyle.font, size: capStyle.size, color: capStyle.color, outline: capStyle.outline, look: capStyle.look, weight: capStyle.weight || 0, spacing: capStyle.spacing || 0, lineHeight: capStyle.lineHeight || 1.25, shadow: capStyle.shadow || '#000000', x: capStyle.x, y: capStyle.y, align: capStyle.align || 'center' };
             return it.cap;
         }
         function renderCapThumbs() {
@@ -2255,6 +2266,16 @@
                 b.textContent = n; b.onclick = () => capSet('look', k);
                 looks.appendChild(b);
             });
+            const sh = document.getElementById('cap-shadows'); sh.innerHTML = '';
+            document.getElementById('cap-shadow-box').classList.toggle('hidden', (cap.look || 'outline') === 'box');
+            CAP_SHADOWS.forEach(([c, n]) => {
+                const b = document.createElement('button'); b.type = 'button'; b.title = n;
+                const on = (cap.shadow || '#000000') === c;
+                b.className = `w-8 h-8 rounded-full border-4 ${on ? 'border-pink-500' : 'border-slate-200'}`;
+                b.style.background = c; if (c === '#ffffff') b.style.boxShadow = 'inset 0 0 0 1px #cbd5e1, 0 0 8px 2px #fde68a';
+                b.onclick = () => capSet('shadow', c);
+                sh.appendChild(b);
+            });
             const ws = document.getElementById('cap-weights'); ws.innerHTML = '';
             CAP_WEIGHT_NAMES.forEach((n, lv) => {
                 const b = document.createElement('button'); b.type = 'button';
@@ -2308,7 +2329,7 @@
         // 일괄 적용: 'font' 글꼴만 / 'style' 글꼴·크기·색·꾸미기 / 'pos' 위치
         function capApplyAll(kind) {
             const cap = currentCap();
-            const fields = kind === 'font' ? ['font'] : kind === 'style' ? ['font', 'size', 'weight', 'spacing', 'lineHeight', 'color', 'outline', 'look'] : ['x', 'y', 'align'];
+            const fields = kind === 'font' ? ['font'] : kind === 'style' ? ['font', 'size', 'weight', 'spacing', 'lineHeight', 'color', 'outline', 'look', 'shadow'] : ['x', 'y', 'align'];
             mediaItems.forEach(m => {
                 if (!m.cap) m.cap = Object.assign({ text: '' }, capStyle);
                 fields.forEach(f => { m.cap[f] = cap[f]; });
