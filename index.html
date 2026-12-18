@@ -140,6 +140,56 @@
         #cap-stage .cap-text.dragging { cursor: grabbing; outline-color: #f472b6; }
         #cap-stage .cap-text.empty { opacity: 0.55; font-style: italic; }
 
+        /* ☀️ 첫 화면: 맑은 하늘 */
+        .home-sky { background: linear-gradient(180deg, #bfe6ff 0%, #e3f3ff 38%, #fff6ea 100%); background-attachment: fixed; }
+        #home-decor { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+        #setup-view { position: relative; z-index: 1; }
+        .sky-sun { position: absolute; top: -70px; left: -60px; width: 260px; height: 260px; border-radius: 50%;
+            background: radial-gradient(circle, #fff7c2 0%, #ffe066 38%, rgba(255,224,102,0.45) 55%, transparent 70%);
+            animation: sunPulse 6s ease-in-out infinite; }
+        @keyframes sunPulse { 50% { transform: scale(1.06); } }
+        .cloud { position: absolute; background: #fff; border-radius: 999px; opacity: 0.9; filter: drop-shadow(0 6px 10px rgba(120,170,210,0.18));
+            animation: cloudDrift linear infinite; }
+        .cloud::before, .cloud::after { content: ''; position: absolute; background: #fff; border-radius: 50%; }
+        .cloud::before { width: 50%; height: 160%; left: 14%; bottom: 20%; }
+        .cloud::after { width: 38%; height: 130%; right: 14%; bottom: 25%; }
+        @keyframes cloudDrift { from { transform: translateX(-30vw); } to { transform: translateX(130vw); } }
+        .home-polaroid { position: absolute; width: 150px; background: #fff; padding: 8px 8px 30px; border-radius: 4px;
+            box-shadow: 0 10px 24px rgba(40,80,120,0.18); animation: polaFloat 7s ease-in-out infinite; }
+        .home-polaroid .ph { width: 100%; aspect-ratio: 1; border-radius: 2px; background-size: cover; background-position: center;
+            display: flex; align-items: center; justify-content: center; font-size: 46px; }
+        .home-polaroid .cap { position: absolute; left: 0; right: 0; bottom: 5px; text-align: center; font-size: 18px; color: #64748b; font-family: 'OwnglyphYuntaeng', 'BMJUA', sans-serif; }
+        .home-polaroid::before { content: ''; position: absolute; top: -10px; left: 50%; width: 58px; height: 20px; transform: translateX(-50%) rotate(-3deg);
+            background: var(--tape, rgba(255,214,224,0.85)); border-radius: 2px; }
+        @keyframes polaFloat { 50% { translate: 0 -8px; } }
+        @media (max-width: 1279px) { .home-polaroid { display: none; } }
+
+        .home-card { position: relative; box-shadow: 0 30px 60px -20px rgba(56,120,180,0.35), 0 0 0 1px rgba(255,255,255,0.8); }
+        .home-card::before, .home-card::after { content: ''; position: absolute; top: -8px; width: 92px; height: 26px; z-index: 5; border-radius: 3px; opacity: 0.9; }
+        .home-card::before { left: 28px; transform: rotate(-6deg); background: repeating-linear-gradient(45deg, #ffd6e0 0 8px, #ffe3ea 8px 16px); }
+        .home-card::after { right: 28px; transform: rotate(5deg); background: repeating-linear-gradient(45deg, #c5e8ff 0 8px, #dcf1ff 8px 16px); }
+        .home-header { background: linear-gradient(135deg, #5ab8f5 0%, #7c9cf5 55%, #b39cf0 100%); }
+        .home-header .hd-sun { position: absolute; top: 18px; right: 34px; width: 64px; height: 64px; border-radius: 50%; background: #ffe066;
+            box-shadow: 0 0 0 10px rgba(255,224,102,0.25), 0 0 40px 12px rgba(255,236,150,0.55); }
+        .home-header .hd-sun::before { content: ''; position: absolute; inset: -22px; border-radius: 50%;
+            background: repeating-conic-gradient(rgba(255,240,170,0.75) 0 6deg, transparent 6deg 30deg);
+            -webkit-mask: radial-gradient(circle, transparent 46%, #000 47%, #000 70%, transparent 71%); mask: radial-gradient(circle, transparent 46%, #000 47%, #000 70%, transparent 71%);
+            animation: spin 24s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        @media (max-width: 639px) { .home-header .hd-sun { top: 10px; right: 10px; width: 34px; height: 34px; } .home-header .hd-sun::before { inset: -12px; } .home-header { padding-top: 3.2rem; } }
+        .home-header .hd-cloud { position: absolute; background: rgba(255,255,255,0.85); border-radius: 999px; }
+        .home-header .hd-cloud::before { content: ''; position: absolute; width: 55%; height: 150%; left: 18%; bottom: 25%; background: inherit; border-radius: 50%; }
+        #main-title-display { font-family: var(--show-font); font-weight: 400; letter-spacing: 0.5px; text-shadow: 0 3px 0 rgba(60,80,170,0.25), 0 8px 24px rgba(40,60,140,0.3); }
+        .home-date { background: rgba(255,255,255,0.22); border: 1px solid rgba(255,255,255,0.35); backdrop-filter: blur(4px); }
+        .step-sticker { width: 38px; height: 38px; border-radius: 12px; border: 3px solid #fff; box-shadow: 0 4px 10px rgba(0,0,0,0.12);
+            display: flex; align-items: center; justify-content: center; font-family: 'CookieRun', 'BMJUA', sans-serif; font-weight: 700; font-size: 18px; margin-right: 12px; }
+        .start-btn { background: linear-gradient(135deg, #ffb347 0%, #ff7eb3 100%); box-shadow: 0 12px 26px -8px rgba(255,110,140,0.6); overflow: hidden; }
+        .start-btn:hover { box-shadow: 0 16px 32px -8px rgba(255,110,140,0.75); }
+        .start-btn::after { content: ''; position: absolute; top: 0; left: -60%; width: 40%; height: 100%;
+            background: linear-gradient(100deg, transparent, rgba(255,255,255,0.55), transparent); transform: skewX(-20deg); animation: shine 3.2s ease-in-out infinite; }
+        @keyframes shine { 0%, 55% { left: -60%; } 100% { left: 130%; } }
+        @media (prefers-reduced-motion: reduce) { .cloud, .home-polaroid, .sky-sun, .hd-sun::before, .start-btn::after { animation: none !important; } }
+
         /* 📁 행사 자막 (폴더 전체에 이어지는 자막) */
         .ev-cap { position: absolute; z-index: 35; pointer-events: none; max-width: 70vw;
             padding: 0.35em 0.9em; border-radius: 999px; line-height: 1.25; white-space: pre-wrap;
@@ -537,18 +587,33 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="https://kitene0204.github.io/album/og-image.png">
 </head>
-<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col selection:bg-blue-200">
+<body class="home-sky text-slate-800 min-h-screen flex flex-col selection:bg-blue-200">
+    <!-- ☀️ 첫 화면 뒤 하늘: 해, 흘러가는 구름, 양옆 폴라로이드 -->
+    <div id="home-decor">
+        <div class="sky-sun"></div>
+        <div class="cloud" style="top: 9%; width: 150px; height: 44px; animation-duration: 95s; animation-delay: -20s;"></div>
+        <div class="cloud" style="top: 26%; width: 110px; height: 34px; animation-duration: 120s; animation-delay: -70s; opacity: 0.75;"></div>
+        <div class="cloud" style="top: 58%; width: 180px; height: 52px; animation-duration: 140s; animation-delay: -40s; opacity: 0.7;"></div>
+        <div class="cloud" style="top: 80%; width: 120px; height: 36px; animation-duration: 105s; animation-delay: -90s; opacity: 0.8;"></div>
+        <div id="home-polaroids"></div>
+    </div>
 
     <div id="toast-container" class="fixed top-5 left-1/2 transform -translate-x-1/2 z-[100] flex flex-col gap-2 pointer-events-none w-11/12 max-w-md"></div>
 
     <main id="setup-view" class="flex-grow flex items-center justify-center p-4 sm:p-8">
-        <div class="max-w-4xl w-full bg-white rounded-3xl shadow-2xl overflow-hidden border border-slate-100">
-            <header class="bg-gradient-to-r from-blue-600 to-indigo-600 p-8 text-white text-center relative overflow-hidden flex flex-col items-center">
-                <div class="absolute inset-0 opacity-20" style="background-image: url('data:image/svg+xml,%3Csvg width=\'60\' height=\'60\' viewBox=\'0 0 60 60\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cg fill=\'none\' fill-rule=\'evenodd\'%3E%3Cg fill=\'%23ffffff\' fill-opacity=\'1\'%3E%3Cpath d=\'M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z\'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E');"></div>
+        <div class="home-card max-w-4xl w-full bg-white rounded-3xl">
+            <header class="home-header rounded-t-3xl p-8 pt-10 pb-9 text-white text-center relative overflow-hidden flex flex-col items-center">
+                <div class="hd-sun"></div>
+                <div class="hd-cloud" style="top: 64px; right: 92px; width: 70px; height: 22px;"></div>
+                <div class="hd-cloud" style="bottom: 22px; left: 36px; width: 90px; height: 26px; opacity: 0.6;"></div>
+                <div class="hd-cloud" style="top: 26px; left: 18%; width: 54px; height: 18px; opacity: 0.5;"></div>
+                <div class="absolute inset-0 opacity-10" style="background-image: url('data:image/svg+xml,%3Csvg width=\'60\' height=\'60\' viewBox=\'0 0 60 60\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cg fill=\'none\' fill-rule=\'evenodd\'%3E%3Cg fill=\'%23ffffff\' fill-opacity=\'1\'%3E%3Cpath d=\'M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z\'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E');"></div>
                 
-                <h1 id="main-title-display" class="text-3xl sm:text-4xl font-bold mb-3 relative z-10 drop-shadow-md">
+                <div id="home-date" class="home-date relative z-10 text-xs sm:text-sm font-bold px-3 py-1 rounded-full mb-3"></div>
+                <h1 id="main-title-display" class="text-4xl sm:text-5xl mb-2 relative z-10">
                     <i class="fas fa-camera-retro mr-3 text-blue-200"></i>오늘도 맑음, 6학년 1반
                 </h1>
+                <p class="relative z-10 text-white/90 text-sm sm:text-base mb-2" style="font-family: 'OwnglyphYuntaeng', 'BMJUA', sans-serif; font-size: 1.4rem;">우리 반의 반짝이는 순간들을 한 장씩 꺼내 볼까요? ✨</p>
                 
                 <button onclick="openSettingsModal()" class="relative z-10 bg-white/20 hover:bg-white/40 text-white border border-white/30 px-4 py-2 rounded-full text-sm font-medium transition flex items-center backdrop-blur-sm mt-2">
                     <i class="fas fa-cog mr-2"></i> 제목 및 디자인 설정
@@ -558,7 +623,7 @@
             <div class="p-6 sm:p-10 space-y-8">
                 <section>
                     <div class="flex items-center mb-4">
-                        <div class="bg-blue-100 text-blue-600 w-8 h-8 rounded-full flex items-center justify-center font-bold mr-3 shadow-sm">1</div>
+                        <div class="step-sticker" style="background:#ffe066; color:#9a6b00; transform: rotate(-6deg);">1</div>
                         <h2 class="text-xl font-bold text-slate-700">사진/동영상 불러오기</h2>
                     </div>
                     
@@ -603,7 +668,7 @@
                 <div id="play-options" class="options-grid grid grid-cols-1 md:grid-cols-2 gap-8">
                     <section class="flex flex-col">
                         <div class="flex items-center mb-4">
-                            <div class="step-badge bg-blue-100 text-blue-600 w-8 h-8 rounded-full flex items-center justify-center font-bold mr-3 shadow-sm">2</div>
+                            <div class="step-badge step-sticker" style="background:#a7f3d0; color:#047857; transform: rotate(5deg);">2</div>
                             <h2 class="text-xl font-bold text-slate-700">재생 시간</h2>
                         </div>
                         <div class="bg-slate-50 p-5 rounded-2xl border border-slate-200 flex-1 flex flex-col justify-center gap-5">
@@ -635,7 +700,7 @@
 
                     <section id="music-section" class="flex flex-col transition-all duration-500 rounded-2xl">
                         <div class="flex items-center mb-4">
-                            <div class="step-badge bg-blue-100 text-blue-600 w-8 h-8 rounded-full flex items-center justify-center font-bold mr-3 shadow-sm">3</div>
+                            <div class="step-badge step-sticker" style="background:#fbcfe8; color:#be185d; transform: rotate(-4deg);">3</div>
                             <h2 class="text-xl font-bold text-slate-700">배경 음악 <span class="text-sm text-slate-400 font-normal">(여러 곡 가능)</span></h2>
                         </div>
                         <div class="bg-slate-50 p-5 rounded-2xl border border-slate-200 flex-1 flex flex-col gap-2">
@@ -667,9 +732,9 @@
                 </div>
 
                 <div class="pt-4 pb-2 text-center">
-                    <button onclick="startSlideshow()" class="group relative inline-flex items-center justify-center px-12 py-5 text-xl font-bold text-white transition-all duration-200 bg-blue-600 rounded-full hover:bg-blue-700 hover:shadow-lg hover:-translate-y-1 focus:outline-none focus:ring-4 focus:ring-blue-300 w-full sm:w-auto">
+                    <button onclick="startSlideshow()" class="start-btn group relative inline-flex items-center justify-center px-14 py-5 text-2xl text-white transition-all duration-200 rounded-full hover:-translate-y-1 focus:outline-none focus:ring-4 focus:ring-pink-200 w-full sm:w-auto" style="font-family: var(--show-font);">
                         <i class="fas fa-play mr-3 group-hover:scale-110 transition-transform"></i>
-                        <span>슬라이드쇼 시작</span>
+                        <span>슬라이드쇼 시작</span><span class="ml-2">☀️</span>
                     </button>
                     <div class="mt-4">
                         <button onclick="startRecording()" class="inline-flex items-center justify-center px-6 py-3 text-base font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-full transition w-full sm:w-auto">
@@ -1621,6 +1686,7 @@
             const found = burstCount() - before;
             if (found > 0) showToast(`📸 연속사진 ${found}묶음을 찾았어요! 네컷으로 보여줄게요.`, 'success');
             storeMedia(toStore);
+            renderHomePolaroids();
         }
 
         /* ---------- 💾 사진·영상을 이 브라우저(IndexedDB)에 저장 → 새로고침해도 그대로 ---------- */
@@ -1673,9 +1739,38 @@
             document.getElementById('clear-photos-btn').classList.remove('hidden');
             updateCaptionCount();
             showStoreInfo();
+            renderHomePolaroids();
             showToast(`💾 저장해 둔 사진 ${mediaItems.length}개를 불러왔어요. 바로 재생할 수 있어요!`, 'success');
         }
         window.addEventListener('DOMContentLoaded', restoreMedia);
+
+        /* ---------- ☀️ 첫 화면 꾸미기: 오늘 날짜, 양옆 폴라로이드(올린 사진이 있으면 그 사진) ---------- */
+        function renderHomeDate() {
+            const d = new Date(), days = ['일', '월', '화', '수', '목', '금', '토'];
+            document.getElementById('home-date').textContent = `${d.getMonth() + 1}월 ${d.getDate()}일 ${days[d.getDay()]}요일 · 오늘의 날씨 맑음 ☀️`;
+        }
+        const HOME_SLOTS = [ // [left/right, top%, 기울기, 테이프색, 빈 칸 그림, 글]
+            ['left', 12, -8, 'rgba(255,214,224,0.9)', '🏃', '운동회'], ['left', 44, 6, 'rgba(197,232,255,0.9)', '🎨', '미술 시간'], ['left', 74, -4, 'rgba(255,236,153,0.9)', '🍱', '점심 시간'],
+            ['right', 16, 7, 'rgba(204,245,214,0.9)', '🚌', '체험학습'], ['right', 47, -6, 'rgba(233,213,255,0.9)', '🎂', '생일 파티'], ['right', 77, 5, 'rgba(255,214,224,0.9)', '📸', '우리 반']];
+        const HOME_PH = ['#ffe3ea', '#dcf1ff', '#fff3bf', '#d3f9d8', '#efe3ff', '#ffe8cc'];
+        function renderHomePolaroids() {
+            const box = document.getElementById('home-polaroids'); if (!box) return;
+            box.innerHTML = '';
+            const photos = mediaItems.filter(m => m.type === 'image');
+            HOME_SLOTS.forEach(([side, top, rot, tape, emo, label], i) => {
+                const p = document.createElement('div'); p.className = 'home-polaroid';
+                p.style[side] = 'max(18px, calc((100vw - 896px) / 2 - 190px))';
+                p.style.top = top + '%'; p.style.transform = `rotate(${rot}deg)`; p.style.animationDelay = (-i * 1.1) + 's';
+                p.style.setProperty('--tape', tape);
+                const ph = document.createElement('div'); ph.className = 'ph';
+                const photo = photos.length ? photos[Math.floor(i * photos.length / HOME_SLOTS.length)] : null;
+                if (photo) ph.style.backgroundImage = `url("${photo.url}")`; else { ph.style.background = HOME_PH[i]; ph.textContent = emo; }
+                const cap = document.createElement('div'); cap.className = 'cap';
+                cap.textContent = photo && photo.cap && photo.cap.text ? photo.cap.text.split('\n')[0] : (photo && photo.group ? photo.group : label);
+                p.appendChild(ph); p.appendChild(cap); box.appendChild(p);
+            });
+        }
+        window.addEventListener('DOMContentLoaded', () => { renderHomeDate(); renderHomePolaroids(); });
 
         /* ---------- 연속사진(고속 촬영) 찾기 ---------- */
         const BURST_GAP_MS = 1000; // 앞 사진과 1초 안이면 같은 묶음
@@ -1769,6 +1864,7 @@
             mediaItems = [];
             if (mediaStore) { try { await mediaStore.clear(); } catch (e) {} }
             document.getElementById('store-info').textContent = '';
+            renderHomePolaroids();
             document.getElementById('photo-count').innerText = 0;
             updateCaptionCount();
             document.getElementById('clear-photos-btn').classList.add('hidden');
