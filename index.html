@@ -1564,12 +1564,17 @@
 
         async function handleFiles(files) {
             if (!files || files.length === 0) return;
-            const added = [];
+            const added = [], startLen = mediaItems.length;
             for (let i = 0; i < files.length; i++) {
                 const file = files[i];
-                if (file.type.startsWith('image/')) { const it = { type: 'image', url: URL.createObjectURL(file), name: file.name, time: timeFromName(file.name) }; mediaItems.push(it); added.push([it, file]); }
-                else if (file.type.startsWith('video/')) mediaItems.push({ type: 'video', url: URL.createObjectURL(file), name: file.name });
+                const fid = fileId(file), cap = savedCaptions[fid] ? Object.assign({}, savedCaptions[fid]) : undefined;
+                if (file.type.startsWith('image/')) { const it = { type: 'image', url: URL.createObjectURL(file), name: file.name, fid, cap, time: timeFromName(file.name) }; mediaItems.push(it); added.push([it, file]); }
+                else if (file.type.startsWith('video/')) mediaItems.push({ type: 'video', url: URL.createObjectURL(file), name: file.name, fid, cap });
             }
+            // 예전에 자막을 달았던 사진이면 자막이 다시 붙음
+            const restored = mediaItems.slice(startLen).filter(m => m.cap && m.cap.text && m.cap.text.trim()).length;
+            updateCaptionCount();
+            if (restored) { mediaItems.slice(startLen).forEach(m => m.cap && ensureCapFont(m.cap.font)); showToast(`✏️ 저장해 둔 자막 ${restored}개를 다시 붙였어요.`, 'success'); }
             document.getElementById('photo-count').innerText = mediaItems.length;
             document.getElementById('clear-photos-btn').classList.remove('hidden');
             // 사진 속 촬영 시각(EXIF)을 읽어서 연속사진 묶음 찾기
@@ -1773,6 +1778,20 @@
         function saveCapStyle() { try { localStorage.setItem('classPhotoCaptionStyle', JSON.stringify(capStyle)); } catch (e) {} }
         ensureCapFont(capStyle.font);
 
+        // 자막 저장: 사진 파일의 이름·크기·수정 시각을 이름표로 삼아 이 브라우저에 보관.
+        // 사진 자체는 저장하지 않으므로, 새로고침 뒤 같은 사진을 다시 불러오면 자막이 저절로 다시 붙음
+        const fileId = f => `${f.name}|${f.size}|${f.lastModified}`;
+        let savedCaptions = {};
+        try { savedCaptions = JSON.parse(localStorage.getItem('classPhotoCaptions') || '{}'); } catch (e) {}
+        function saveCaptions() {
+            mediaItems.forEach(m => {
+                if (!m.fid) return;
+                if (m.cap && m.cap.text && m.cap.text.trim()) savedCaptions[m.fid] = m.cap;
+                else delete savedCaptions[m.fid];
+            });
+            try { localStorage.setItem('classPhotoCaptions', JSON.stringify(savedCaptions)); } catch (e) {}
+        }
+
         // 자막 글자 요소 만들기
         function makeCapText(cap) {
             const t = document.createElement('div');
@@ -1867,9 +1886,9 @@
                 cap.x = Math.min(100, Math.max(0, px + drag.dx)); cap.y = Math.min(100, Math.max(0, py + drag.dy));
                 t.style.left = cap.x + '%'; t.style.top = cap.y + '%';
             });
-            const end = () => { if (!drag) return; drag = null; t.classList.remove('dragging'); capStyle.x = cap.x; capStyle.y = cap.y; saveCapStyle(); };
+            const end = () => { if (!drag) return; drag = null; t.classList.remove('dragging'); capStyle.x = cap.x; capStyle.y = cap.y; saveCapStyle(); saveCaptions(); };
             t.addEventListener('pointerup', end); t.addEventListener('pointercancel', end);
-            media.addEventListener('click', ev => { const [px, py] = toPct(ev); cap.x = px; cap.y = py; t.style.left = px + '%'; t.style.top = py + '%'; capStyle.x = px; capStyle.y = py; saveCapStyle(); });
+            media.addEventListener('click', ev => { const [px, py] = toPct(ev); cap.x = px; cap.y = py; t.style.left = px + '%'; t.style.top = py + '%'; capStyle.x = px; capStyle.y = py; saveCapStyle(); saveCaptions(); });
             renderCapControls();
         }
         function renderCapControls() {
@@ -1911,6 +1930,7 @@
             cap[field] = value;
             if (field !== 'text') { capStyle[field] = value; saveCapStyle(); }
             if (field === 'font') ensureCapFont(value);
+            saveCaptions();
             if (skipRender) return;
             if (field === 'text') {
                 const t = document.querySelector('#cap-stage .cap-text');
@@ -1927,7 +1947,7 @@
                 if (!m.cap) m.cap = Object.assign({ text: '' }, capStyle);
                 fields.forEach(f => { m.cap[f] = cap[f]; });
             });
-            fields.forEach(f => { capStyle[f] = cap[f]; }); saveCapStyle();
+            fields.forEach(f => { capStyle[f] = cap[f]; }); saveCapStyle(); saveCaptions();
             showToast(kind === 'font' ? '모든 자막에 이 글꼴을 적용했어요.' : kind === 'style' ? '모든 자막에 이 모양을 적용했어요.' : '모든 자막을 이 위치로 옮겼어요.', 'success');
         }
 
