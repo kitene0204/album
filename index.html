@@ -119,6 +119,27 @@
             object-fit: contain;
         }
 
+        /* 자막: 사진을 감싸고 사진 위 x%·y% 자리에 글자 (크기는 사진 높이에 비례) */
+        .cap-wrap { position: relative; display: inline-block; line-height: 0; max-width: 100%; }
+        .cap-wrap > .slide-img { display: block; }
+        .booth-cell .cap-wrap { display: block; width: 100%; height: 100%; }
+        .frame-none .cap-wrap .slide-img { width: auto; height: auto; max-width: 100vw; max-height: 100vh; }
+        .cap-text {
+            position: absolute; transform: translate(-50%, -50%); z-index: 3;
+            width: max-content; max-width: 94%; white-space: pre-wrap; overflow-wrap: anywhere; text-align: center;
+            line-height: 1.25; font-size: calc(var(--capH, 400px) * var(--cs, 0.07));
+            color: var(--cc, #fff); pointer-events: none; user-select: none;
+        }
+        .cap-wrap:not([style*="--capH"]) .cap-text { visibility: hidden; } /* 사진 크기를 재기 전에는 숨김 */
+        .cap-text.look-outline { text-shadow: 0 0 0.08em var(--co), 0.05em 0.05em 0 var(--co), -0.05em 0.05em 0 var(--co), 0.05em -0.05em 0 var(--co), -0.05em -0.05em 0 var(--co), 0 0.12em 0.3em rgba(0,0,0,0.35); }
+        .cap-text.look-box { background: var(--cb); padding: 0.18em 0.55em; border-radius: 0.35em; }
+        .cap-text.look-shadow { text-shadow: 0 0.06em 0.35em rgba(0,0,0,0.75), 0 0 0.12em rgba(0,0,0,0.5); }
+        #cap-stage .cap-wrap { max-width: 100%; }
+        #cap-stage .slide-img { max-height: 62vh; max-width: 100%; cursor: crosshair; }
+        #cap-stage .cap-text { pointer-events: auto; cursor: grab; outline: 2px dashed rgba(255,255,255,0.7); outline-offset: 4px; touch-action: none; }
+        #cap-stage .cap-text.dragging { cursor: grabbing; outline-color: #f472b6; }
+        #cap-stage .cap-text.empty { opacity: 0.55; font-style: italic; }
+
         /* 1. 기본 (None) */
         .frame-none .slide-img {
             width: 100vw;
@@ -560,6 +581,9 @@
                             <i class="fas fa-trash-alt mr-1"></i>비우기
                         </button>
                     </div>
+                    <button onclick="openCaptionEditor()" class="mt-3 w-full flex items-center justify-center gap-2 py-3 rounded-xl border-2 border-dashed border-pink-300 bg-pink-50 hover:bg-pink-100 text-pink-600 font-bold transition">
+                        <i class="fas fa-closed-captioning"></i> 사진마다 자막 달기 <span id="caption-count" class="text-xs font-medium text-pink-400"></span>
+                    </button>
                 </section>
 
                 <hr class="border-slate-100">
@@ -651,6 +675,58 @@
     <div id="frame-preview" class="hidden fixed inset-0 z-[99] pastel-bg opacity-0 transition-opacity duration-300">
         <div id="frame-preview-stage" class="absolute top-0 bottom-0 left-0"></div>
         <div id="frame-preview-label" class="absolute top-4 left-4 bg-white/80 backdrop-blur px-4 py-2 rounded-full text-slate-700 text-sm font-bold shadow"><i class="fas fa-eye mr-1 text-blue-500"></i> 미리보기</div>
+    </div>
+
+    <!-- ✏️ 자막 달기 창 -->
+    <div id="caption-modal" class="hidden fixed inset-0 z-[120] bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-7xl h-full max-h-[96vh] flex flex-col overflow-hidden">
+            <div class="flex items-center justify-between px-5 py-3 border-b border-slate-100">
+                <h2 class="text-lg font-bold text-slate-700"><i class="fas fa-closed-captioning text-pink-500 mr-2"></i>사진마다 자막 달기
+                    <span class="ml-2 text-xs font-normal text-slate-400">자막을 끌어서 자리를 옮기거나, 사진을 누르면 그 자리로 옮겨져요</span></h2>
+                <button onclick="closeCaptionEditor()" class="px-4 py-2 rounded-xl bg-pink-500 hover:bg-pink-600 text-white font-bold text-sm">다 했어요</button>
+            </div>
+            <div class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[150px_minmax(0,1fr)_340px]">
+                <div id="cap-thumbs" class="flex lg:flex-col gap-2 p-3 overflow-x-auto lg:overflow-y-auto bg-slate-50 border-b lg:border-b-0 lg:border-r border-slate-100"></div>
+                <div class="relative flex flex-col items-center justify-center p-3 bg-slate-800 min-h-[38vh]">
+                    <div id="cap-stage" class="flex-1 w-full flex items-center justify-center min-h-0"></div>
+                    <div class="flex items-center gap-3 mt-2 text-white">
+                        <button onclick="capGo(-1)" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/30"><i class="fas fa-chevron-left"></i></button>
+                        <span id="cap-pos" class="text-sm tabular-nums"></span>
+                        <button onclick="capGo(1)" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/30"><i class="fas fa-chevron-right"></i></button>
+                    </div>
+                </div>
+                <div class="p-4 overflow-y-auto border-t lg:border-t-0 lg:border-l border-slate-100 space-y-4">
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1">자막 <span class="font-normal text-xs text-slate-400">(Enter로 줄바꿈)</span></label>
+                        <textarea id="cap-text" rows="2" class="w-full border-2 border-slate-200 focus:border-pink-400 rounded-xl px-3 py-2 outline-none resize-none" placeholder="예: 운동회 날, 우리 반 1등! 🏃" oninput="capSet('text', this.value)"></textarea>
+                    </div>
+                    <div>
+                        <div class="flex items-center justify-between mb-1">
+                            <label class="text-sm font-bold text-slate-700">글꼴</label>
+                            <button onclick="capApplyAll('font')" class="text-xs font-bold text-pink-600 bg-pink-50 hover:bg-pink-100 px-2 py-1 rounded-lg"><i class="fas fa-layer-group mr-1"></i>이 글꼴을 모든 자막에</button>
+                        </div>
+                        <div id="cap-fonts" class="grid grid-cols-2 gap-1.5 max-h-56 overflow-y-auto pr-1"></div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1">크기</label>
+                        <input id="cap-size" type="range" min="3" max="16" step="0.5" class="w-full accent-pink-500" oninput="capSet('size', this.value / 100)">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1">글자색</label>
+                        <div id="cap-colors" class="flex flex-wrap gap-2"></div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1">꾸미기</label>
+                        <div id="cap-looks" class="grid grid-cols-3 gap-1.5"></div>
+                    </div>
+                    <div class="pt-2 border-t border-slate-100 space-y-2">
+                        <button onclick="capApplyAll('style')" class="w-full text-sm font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 py-2 rounded-xl"><i class="fas fa-wand-magic-sparkles mr-1"></i>글꼴·크기·색·꾸미기를 모든 자막에</button>
+                        <button onclick="capApplyAll('pos')" class="w-full text-sm font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 py-2 rounded-xl"><i class="fas fa-up-down-left-right mr-1"></i>이 위치를 모든 자막에</button>
+                        <button onclick="capSet('text', ''); document.getElementById('cap-text').value=''" class="w-full text-sm font-bold text-red-500 hover:bg-red-50 py-2 rounded-xl"><i class="fas fa-eraser mr-1"></i>이 사진 자막 지우기</button>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
 
     <div id="settings-modal" class="hidden fixed inset-0 z-[100] bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 opacity-0 transition-opacity duration-300">
@@ -1587,13 +1663,14 @@
         }
         // 묶음에서 고르게 4장 뽑기 (20장을 찍었으면 처음·⅓·⅔·끝)
         function pickFour(items) { // 3장이면 가운데 장을 한 번 더 써서 칸을 채움
-            return [0, 1, 2, 3].map(k => items[Math.round(k * (items.length - 1) / 3)].url);
+            return [0, 1, 2, 3].map(k => items[Math.round(k * (items.length - 1) / 3)]);
         }
 
         function clearPhotos() {
             mediaItems.forEach(item => URL.revokeObjectURL(item.url));
             mediaItems = [];
             document.getElementById('photo-count').innerText = 0;
+            updateCaptionCount();
             document.getElementById('clear-photos-btn').classList.add('hidden');
             showToast('파일이 모두 비워졌습니다.', 'success');
         }
@@ -1624,6 +1701,234 @@
             showSlide(currentIndex);
             scheduleNext();
             updatePlayPauseIcon();
+        }
+
+        /* =========================================
+           ✏️ 사진마다 자막 (글꼴·크기·색·꾸미기, 끌어서 위치 조정, 일괄 적용)
+        ========================================= */
+        const NOONNU = pkg => `https://cdn.jsdelivr.net/npm/@noonnu/${pkg}@0.1.0/index.css`;
+        const GOOGLE_KO = 'https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&family=Black+Han+Sans&family=Nanum+Myeongjo:wght@400;700;800&display=swap';
+        // 선생님 눈누 폰트 모음 (korean-fonts 스킬과 같은 목록). href가 있는 글꼴은 자막 창을 열 때 불러옴
+        const CAP_FONTS = [
+            { key: 'jua', name: '배민 주아', css: "'BMJUA'" },
+            { key: 'dohyeon', name: '배민 도현', css: "'BMDOHYEON'" },
+            { key: 'hanna', name: '배민 한나 Pro', css: "'BMHANNAPro'", href: NOONNU('bmhanna-pro') },
+            { key: 'cookierun', name: '쿠키런', css: "'CookieRun'" },
+            { key: 'maple', name: '메이플스토리', css: "'MaplestoryOTFBold'", href: NOONNU('maplestory-otf-bold') },
+            { key: 'jalnan', name: '여기어때 잘난체', css: "'yg-jalnan'", href: NOONNU('yg-jalnan') },
+            { key: 'aggro', name: '어그로체', css: "'SBAggroB'", href: NOONNU('sb-aggro-b') },
+            { key: 'gong', name: '이사만루', css: "'GongGothicMedium'", href: NOONNU('gong-gothic-medium') },
+            { key: 'blackhan', name: '검은고딕', css: "'Black Han Sans'", href: GOOGLE_KO },
+            { key: 'ohsquare', name: '카페24 아네모네', css: "'Cafe24Ohsquare'", href: NOONNU('cafe24-ohsquare') },
+            { key: 'pop', name: '원스토어 POP', css: "'ONE-Mobile-POP'", href: NOONNU('one-mobile-pop') },
+            { key: 'ssurround', name: '카페24 써라운드', css: "'Cafe24Ssurround'", href: NOONNU('cafe24-ssurround') },
+            { key: 'tmoney', name: '티머니 둥근바람', css: "'TmoneyRoundWindExtraBold'", href: NOONNU('tmoney-round-wind-extra-bold') },
+            { key: 'korail', name: '코레일 둥근고딕', css: "'KorailRoundGothicBold'", href: NOONNU('korail-round-gothic-bold') },
+            { key: 'hyemin', name: 'IM혜민체', css: "'IM_Hyemin-Bold'", href: NOONNU('im-hyemin-bold') },
+            { key: 'nsround', name: '나눔스퀘어라운드', css: "'NanumSquareRound'", href: NOONNU('nanum-square-round') },
+            { key: 'binggrae', name: '빙그레체', css: "'Binggrae'", href: NOONNU('binggrae') },
+            { key: 'katuri', name: '엄마까투리체', css: "'Katuri'", href: NOONNU('katuri') },
+            { key: 'santokki', name: 'HS산토끼체', css: "'HS-Regular'", href: NOONNU('hs-regular') },
+            { key: 'parkdahyeon', name: '온글잎 박다현', css: "'OngleipParkDahyeon'" },
+            { key: 'uiyeon', name: '온글잎 의연', css: "'OngleipEoyeonce'" },
+            { key: 'yuntaeng', name: '온글잎 윤탱', css: "'OwnglyphYuntaeng'" },
+            { key: 'mitmi', name: '온글잎 밋미', css: "'MitmiFont'" },
+            { key: 'kyobo', name: '교보 손글씨', css: "'KyoboHand'", href: NOONNU('kyobo-hand') },
+            { key: 'flowersalt', name: '꽃소금체', css: "'FlowerSalt'", href: NOONNU('flower-salt') },
+            { key: 'dovemayo', name: '둘기마요', css: "'Dovemayo-Medium'", href: NOONNU('dovemayo-medium') },
+            { key: 'nanumpen', name: '나눔손글씨 펜', css: "'Nanum Pen Script'", href: GOOGLE_KO },
+            { key: 'heejoy', name: '희조이', css: "'Heejoy'" },
+            { key: 'pretendard', name: '프리텐다드', css: "'Pretendard'", href: 'https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard-dynamic-subset.css' },
+            { key: 'gmarket', name: 'G마켓 산스', css: "'GmarketSansMedium'", href: NOONNU('gmarket-sans-medium') },
+            { key: 'suit', name: '수트 SUIT', css: "'SUIT-Regular'", href: NOONNU('suit-regular') },
+            { key: 'lineseed', name: 'LINE Seed', css: "'LINESeedKR-Bd'", href: NOONNU('line-seed-kr-bd') },
+            { key: 'scdream', name: '에스코어 드림', css: "'S-CoreDream-3Light'", href: NOONNU('s-core-dream-3-light') },
+            { key: 'nexon', name: '넥슨 Lv.1 고딕', css: "'NEXON Lv1 Gothic OTF'", href: NOONNU('nexon-lv1-gothic-otf') },
+            { key: 'spoqa', name: '스포카 한 산스', css: "'SpoqaHanSansNeo-Regular'", href: NOONNU('spoqa-han-sans-neo-regular') },
+            { key: 'nsneo', name: '나눔스퀘어 네오', css: "'NanumSquareNeo-Variable'", href: NOONNU('nanum-square-neo-variable') },
+            { key: 'kotra', name: '코트라 희망체', css: "'KOTRAHOPE'", href: NOONNU('kotrahope') },
+            { key: 'maruburi', name: '마루 부리', css: "'MaruBuri-Regular'", href: NOONNU('maru-buri-regular') },
+            { key: 'ridi', name: '리디바탕', css: "'RIDIBatang'", href: NOONNU('ridi-batang') },
+            { key: 'chosun', name: '조선일보명조', css: "'Chosunilbo_myungjo'", href: NOONNU('chosunilbo-myungjo') },
+            { key: 'nmyeongjo', name: '나눔명조', css: "'Nanum Myeongjo'", href: GOOGLE_KO },
+            { key: 'mona12', name: 'Mona12', css: "'Mona12'" },
+            { key: 'dunggeunmo', name: '둥근모꼴', css: "'DungGeunMo'", href: NOONNU('dung-geun-mo') },
+            { key: 'neodgm', name: 'Neo둥근모', css: "'NeoDunggeunmo'", href: NOONNU('neo-dunggeunmo') },
+            { key: 'galmuri', name: '갈무리11', css: "'Galmuri11'", href: 'https://cdn.jsdelivr.net/npm/@noonnu/galmuri11@0.1.19/index.css' }
+        ];
+        const CAP_COLORS = [['#ffffff', '#1f2937'], ['#111827', '#ffffff'], ['#ffe066', '#3b2f00'], ['#ff8fab', '#4a0f1f'], ['#74c0fc', '#0b2a45'], ['#8ce99a', '#0b3d17'], ['#ffa94d', '#4a2300']]; // [글자색, 테두리색]
+        const CAP_LOOKS = [['outline', '테두리'], ['box', '반투명 띠'], ['shadow', '그림자']];
+        const capFontCss = key => ((CAP_FONTS.find(f => f.key === key) || CAP_FONTS[0]).css) + ', sans-serif';
+        const loadedFontLinks = new Set();
+        function ensureCapFont(key) {
+            const f = CAP_FONTS.find(x => x.key === key);
+            if (!f || !f.href || loadedFontLinks.has(f.href)) return;
+            loadedFontLinks.add(f.href);
+            const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = f.href; document.head.appendChild(l);
+        }
+
+        // 새 자막에 쓰는 모양 (마지막으로 고른 모양을 기억)
+        let capStyle = { font: 'jua', size: 0.07, color: '#ffffff', outline: '#1f2937', look: 'outline', x: 50, y: 86 };
+        try { Object.assign(capStyle, JSON.parse(localStorage.getItem('classPhotoCaptionStyle') || '{}')); } catch (e) {}
+        function saveCapStyle() { try { localStorage.setItem('classPhotoCaptionStyle', JSON.stringify(capStyle)); } catch (e) {} }
+        ensureCapFont(capStyle.font);
+
+        // 자막 글자 요소 만들기
+        function makeCapText(cap) {
+            const t = document.createElement('div');
+            t.className = 'cap-text look-' + (cap.look || 'outline');
+            t.textContent = cap.text;
+            t.style.left = cap.x + '%'; t.style.top = cap.y + '%';
+            t.style.fontFamily = capFontCss(cap.font);
+            t.style.setProperty('--cs', cap.size);
+            t.style.setProperty('--cc', cap.color);
+            t.style.setProperty('--co', cap.outline);
+            t.style.setProperty('--cb', cap.outline + 'b3');
+            return t;
+        }
+        // 감싼 상자의 높이를 글자 크기 기준(--capH)으로 계속 알려 줌
+        const capRO = new ResizeObserver(entries => entries.forEach(e => e.target.style.setProperty('--capH', e.contentRect.height + 'px')));
+        // 자막이 있으면 사진을 감싼 상자를, 없으면 사진 그대로 돌려줌
+        function withCaption(mediaEl, item) {
+            const cap = item && item.cap;
+            if (!cap || !cap.text || !cap.text.trim()) return mediaEl;
+            ensureCapFont(cap.font);
+            const w = document.createElement('div'); w.className = 'cap-wrap';
+            w.appendChild(mediaEl); w.appendChild(makeCapText(cap));
+            capRO.observe(w);
+            return w;
+        }
+
+        let capIndex = 0;
+        function captionedCount() { return mediaItems.filter(m => m.cap && m.cap.text && m.cap.text.trim()).length; }
+        function updateCaptionCount() {
+            const n = captionedCount();
+            document.getElementById('caption-count').textContent = n ? `(${n}장에 자막 있음)` : '';
+        }
+        function openCaptionEditor() {
+            if (!mediaItems.length) { showToast('사진이나 동영상을 먼저 추가해주세요.'); return; }
+            CAP_FONTS.forEach(f => ensureCapFont(f.key)); // 글꼴 견본을 보여주려고 목록 전체를 불러옴
+            capIndex = Math.min(capIndex, mediaItems.length - 1);
+            document.getElementById('caption-modal').classList.remove('hidden');
+            renderCapThumbs(); renderCapEditor();
+        }
+        function closeCaptionEditor() {
+            document.getElementById('caption-modal').classList.add('hidden');
+            document.getElementById('cap-stage').innerHTML = '';
+            updateCaptionCount();
+        }
+        function capGo(d) { if (!mediaItems.length) return; capIndex = (capIndex + d + mediaItems.length) % mediaItems.length; renderCapThumbs(); renderCapEditor(); }
+        function currentCap() {
+            const it = mediaItems[capIndex];
+            if (!it.cap) it.cap = { text: '', font: capStyle.font, size: capStyle.size, color: capStyle.color, outline: capStyle.outline, look: capStyle.look, x: capStyle.x, y: capStyle.y };
+            return it.cap;
+        }
+        function renderCapThumbs() {
+            const box = document.getElementById('cap-thumbs'); box.innerHTML = '';
+            mediaItems.forEach((m, i) => {
+                const b = document.createElement('button');
+                b.className = `relative shrink-0 w-24 lg:w-full aspect-[4/3] rounded-lg overflow-hidden border-2 ${i === capIndex ? 'border-pink-500 ring-2 ring-pink-200' : 'border-transparent hover:border-slate-300'}`;
+                const el = document.createElement(m.type === 'video' ? 'video' : 'img');
+                el.src = m.url; el.className = 'w-full h-full object-cover'; if (m.type === 'video') { el.muted = true; el.preload = 'metadata'; }
+                b.appendChild(el);
+                const has = m.cap && m.cap.text && m.cap.text.trim();
+                const tag = document.createElement('span');
+                tag.className = `absolute bottom-1 left-1 right-1 text-[10px] leading-tight px-1 py-0.5 rounded truncate ${has ? 'bg-pink-500 text-white' : 'bg-black/40 text-white/80'}`;
+                tag.textContent = has ? m.cap.text.split('\n')[0] : `${i + 1}`;
+                b.appendChild(tag);
+                b.onclick = () => { capIndex = i; renderCapThumbs(); renderCapEditor(); };
+                box.appendChild(b);
+            });
+            const on = box.children[capIndex]; if (on) on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        }
+        function renderCapEditor() {
+            const it = mediaItems[capIndex], cap = currentCap();
+            document.getElementById('cap-pos').textContent = `${capIndex + 1} / ${mediaItems.length}`;
+            document.getElementById('cap-text').value = cap.text;
+            document.getElementById('cap-size').value = cap.size * 100;
+            // 사진 + 자막 (자막을 끌거나 사진을 눌러 위치 지정)
+            const stage = document.getElementById('cap-stage'); stage.innerHTML = '';
+            const media = document.createElement(it.type === 'video' ? 'video' : 'img');
+            media.src = it.url; media.className = 'slide-img'; media.draggable = false;
+            if (it.type === 'video') { media.muted = true; media.loop = true; media.autoplay = true; media.playsInline = true; }
+            const w = document.createElement('div'); w.className = 'cap-wrap';
+            const t = makeCapText(Object.assign({}, cap, { text: cap.text || '여기에 자막이 보여요' }));
+            if (!cap.text) t.classList.add('empty');
+            w.appendChild(media); w.appendChild(t); stage.appendChild(w); capRO.observe(w);
+            const toPct = ev => { const r = w.getBoundingClientRect(); return [Math.min(100, Math.max(0, (ev.clientX - r.left) / r.width * 100)), Math.min(100, Math.max(0, (ev.clientY - r.top) / r.height * 100))]; };
+            let drag = null;
+            t.addEventListener('pointerdown', ev => {
+                ev.preventDefault(); t.setPointerCapture(ev.pointerId); t.classList.add('dragging');
+                const [px, py] = toPct(ev); drag = { dx: cap.x - px, dy: cap.y - py };
+            });
+            t.addEventListener('pointermove', ev => {
+                if (!drag) return;
+                const [px, py] = toPct(ev);
+                cap.x = Math.min(100, Math.max(0, px + drag.dx)); cap.y = Math.min(100, Math.max(0, py + drag.dy));
+                t.style.left = cap.x + '%'; t.style.top = cap.y + '%';
+            });
+            const end = () => { if (!drag) return; drag = null; t.classList.remove('dragging'); capStyle.x = cap.x; capStyle.y = cap.y; saveCapStyle(); };
+            t.addEventListener('pointerup', end); t.addEventListener('pointercancel', end);
+            media.addEventListener('click', ev => { const [px, py] = toPct(ev); cap.x = px; cap.y = py; t.style.left = px + '%'; t.style.top = py + '%'; capStyle.x = px; capStyle.y = py; saveCapStyle(); });
+            renderCapControls();
+        }
+        function renderCapControls() {
+            const cap = currentCap();
+            const fonts = document.getElementById('cap-fonts');
+            if (!fonts.children.length) {
+                CAP_FONTS.forEach(f => {
+                    const b = document.createElement('button'); b.type = 'button'; b.dataset.key = f.key;
+                    b.className = 'cap-font-btn rounded-lg border-2 px-2 py-1.5 text-left truncate';
+                    b.style.fontFamily = f.css + ', sans-serif'; b.style.fontSize = '17px';
+                    b.textContent = f.name;
+                    b.onclick = () => capSet('font', f.key);
+                    fonts.appendChild(b);
+                });
+            }
+            fonts.querySelectorAll('.cap-font-btn').forEach(b => {
+                const on = b.dataset.key === cap.font;
+                b.classList.toggle('border-pink-500', on); b.classList.toggle('bg-pink-50', on); b.classList.toggle('border-slate-200', !on);
+            });
+            const colors = document.getElementById('cap-colors'); colors.innerHTML = '';
+            CAP_COLORS.forEach(([c, o]) => {
+                const b = document.createElement('button'); b.type = 'button';
+                b.className = `w-9 h-9 rounded-full border-4 ${cap.color === c ? 'border-pink-500' : 'border-slate-200'}`;
+                b.style.background = c; b.style.boxShadow = `inset 0 0 0 2px ${o}`;
+                b.onclick = () => { capSet('color', c, true); capSet('outline', o); };
+                colors.appendChild(b);
+            });
+            const looks = document.getElementById('cap-looks'); looks.innerHTML = '';
+            CAP_LOOKS.forEach(([k, n]) => {
+                const b = document.createElement('button'); b.type = 'button';
+                b.className = `text-sm font-bold py-2 rounded-lg border-2 ${cap.look === k ? 'border-pink-500 bg-pink-50 text-pink-600' : 'border-slate-200 text-slate-600'}`;
+                b.textContent = n; b.onclick = () => capSet('look', k);
+                looks.appendChild(b);
+            });
+        }
+        // 지금 사진 자막의 값 하나 바꾸기 (글 말고는 다음 자막에도 이어서 쓰도록 기억)
+        function capSet(field, value, skipRender) {
+            const cap = currentCap();
+            cap[field] = value;
+            if (field !== 'text') { capStyle[field] = value; saveCapStyle(); }
+            if (field === 'font') ensureCapFont(value);
+            if (skipRender) return;
+            if (field === 'text') {
+                const t = document.querySelector('#cap-stage .cap-text');
+                if (t) { t.textContent = value || '여기에 자막이 보여요'; t.classList.toggle('empty', !value); }
+                renderCapThumbs();
+                updateCaptionCount();
+            } else renderCapEditor();
+        }
+        // 일괄 적용: 'font' 글꼴만 / 'style' 글꼴·크기·색·꾸미기 / 'pos' 위치
+        function capApplyAll(kind) {
+            const cap = currentCap();
+            const fields = kind === 'font' ? ['font'] : kind === 'style' ? ['font', 'size', 'color', 'outline', 'look'] : ['x', 'y'];
+            mediaItems.forEach(m => {
+                if (!m.cap) m.cap = Object.assign({ text: '' }, capStyle);
+                fields.forEach(f => { m.cap[f] = cap[f]; });
+            });
+            fields.forEach(f => { capStyle[f] = cap[f]; }); saveCapStyle();
+            showToast(kind === 'font' ? '모든 자막에 이 글꼴을 적용했어요.' : kind === 'style' ? '모든 자막에 이 모양을 적용했어요.' : '모든 자막을 이 위치로 옮겼어요.', 'success');
         }
 
         /* SNS 피드 카드: 프로필 머리 + 사진 + 하트·댓글·공유·저장 + 좋아요·글·해시태그 */
@@ -1834,13 +2139,13 @@
 
         // index부터 이어지는 사진(최대 4장)을 한 판으로. 영상을 만나면 거기서 끊고, 모자라면 앞쪽 사진을 빌려 칸을 채움(건너뛰는 수에는 안 셈)
         function boothGroup(index) {
-            const urls = []; let i = index;
-            while (urls.length < 4 && i < mediaItems.length && mediaItems[i].type === 'image' && !(i > index && burstAt(i))) { urls.push(mediaItems[i].url); i++; } // 연속사진 묶음은 따로 한 판
+            const urls = [], items = []; let i = index;
+            while (urls.length < 4 && i < mediaItems.length && mediaItems[i].type === 'image' && !(i > index && burstAt(i))) { urls.push(mediaItems[i].url); items.push(mediaItems[i]); i++; } // 연속사진 묶음은 따로 한 판
             const step = Math.max(1, urls.length);
             const allImgs = mediaItems.filter(m => m.type === 'image').map(m => m.url);
             let k = 0;
             while (urls.length && urls.length < 4 && allImgs.length) { urls.push(allImgs[k % allImgs.length]); k++; }
-            return { urls, step };
+            return { urls, items, step }; // items: 실제로 이 판에 쓴 사진(빌려 온 칸은 빼고) — 자막용
         }
 
         function buildBoothCard(content, cells, colorIndex, title, date) {
@@ -1893,20 +2198,22 @@
             boothStep = 1;
             if (burst) {
                 boothStep = burst.end - index + 1; // 묶음 나머지는 건너뜀
-                const urls = pickFour(burst.items);
-                buildBoothCard(content, urls.map(makeImg), boothTurn++, appSettings.title, todayStamp());
+                const picked = pickFour(burst.items), seen = new Set();
+                // 같은 사진이 두 칸에 나오면 자막은 처음 칸에만
+                const cells = picked.map(m => { const im = makeImg(m.url); if (seen.has(m)) return im; seen.add(m); return withCaption(im, m); });
+                buildBoothCard(content, cells, boothTurn++, appSettings.title, todayStamp());
                 mediaEl = content.querySelector('.slide-img');
             }
             else if (frame === 'frame-booth') {
                 if (currentItem.type === 'image') {
                     const g = boothGroup(index);
                     boothStep = g.step;
-                    const imgs = g.urls.map((u, k) => k === 0 ? mediaEl : makeImg(u));
+                    const imgs = g.urls.map((u, k) => { const im = k === 0 ? mediaEl : makeImg(u); return k < g.items.length ? withCaption(im, g.items[k]) : im; });
                     buildBoothCard(content, imgs, boothTurn++, appSettings.title, todayStamp());
-                } else buildBoothCard(content, [mediaEl], boothTurn++, appSettings.title, todayStamp());
+                } else buildBoothCard(content, [withCaption(mediaEl, currentItem)], boothTurn++, appSettings.title, todayStamp());
             }
-            else if (SOCIAL_FRAMES[frame]) SOCIAL_FRAMES[frame](content, mediaEl, index);
-            else content.appendChild(mediaEl);
+            else if (SOCIAL_FRAMES[frame]) SOCIAL_FRAMES[frame](content, withCaption(mediaEl, currentItem), index);
+            else content.appendChild(withCaption(mediaEl, currentItem));
             wrapper.appendChild(content);
             const container = document.getElementById('slideshow-container');
             container.appendChild(wrapper);
